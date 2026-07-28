@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waifu Selector 37%</title>
+    <style>
+        :root {
+            --primary: #ff4b5c;
+            --bg: #0f1016;
+            --card-bg: #1a1c26;
+            --text: #ffffff;
+            --subtext: #a0a5b5;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; padding: 15px; }
+        .app-container { width: 100%; max-width: 420px; background: #151621; border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
+        
+        h1 { font-size: 1.4rem; text-align: center; color: var(--primary); margin-bottom: 10px; }
+        p.subtitle { font-size: 0.85rem; color: var(--subtext); text-align: center; margin-bottom: 20px; }
+        
+        textarea { width: 100%; height: 200px; background: var(--card-bg); border: 1px solid #2d3142; border-radius: 12px; color: #fff; padding: 12px; font-size: 0.95rem; resize: none; margin-bottom: 15px; outline: none; }
+        textarea:focus { border-color: var(--primary); }
+        
+        button { width: 100%; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.2s; }
+        button:active { transform: scale(0.98); }
+        button.secondary { background: #2d3142; margin-top: 10px; }
+
+        .hidden { display: none !important; }
+        
+        .waifu-card { background: var(--card-bg); border-radius: 12px; padding: 10px; display: flex; align-items: center; gap: 15px; margin-bottom: 10px; border: 1px solid #2a2d3d; }
+        .waifu-img { width: 60px; height: 80px; object-fit: cover; border-radius: 8px; background: #2a2d3d; }
+        
+        .vs-container { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 20px 0; }
+        .vs-box { flex: 1; background: var(--card-bg); border-radius: 14px; padding: 10px; text-align: center; border: 1px solid #2a2d3d; }
+        .vs-box img { width: 100%; height: 140px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; background: #2a2d3d; }
+        .vs-title { font-size: 0.75rem; color: var(--subtext); text-transform: uppercase; font-weight: bold; }
+        .vs-name { font-size: 0.9rem; font-weight: bold; margin-top: 4px; }
+        .vs-badge { font-size: 1.2rem; font-weight: 900; color: var(--primary); }
+
+        .btn-group { display: flex; gap: 10px; }
+        .btn-group button { flex: 1; }
+        
+        .warn-box { background: rgba(255, 75, 92, 0.1); border: 1px solid var(--primary); border-radius: 12px; padding: 12px; font-size: 0.8rem; color: #ff8e97; text-align: center; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- ЭКРАН 1: ВВОД -->
+    <div id="screen-input">
+        <h1>🌸 Waifu Selector 37%</h1>
+        <p class="subtitle">Введи список вайфу (по одной на строку). Алгоритм сам перемешает их и найдёт идеал!</p>
+        <textarea id="waifu-text" placeholder="Введи имена...">
+Zero Two
+Makise Kurisu
+Asuka 
+Rem
+Makima
+Marin Kitagawa
+Yor Forger
+Frieren
+Megumin
+Mai Sakurajima
+Kaguya Shinomiya</textarea>
+        <button onclick="startApp()"> Запустить Математический Отбор</button>
+    </div>
+
+    <!-- ЭКРАН 2: ЭТАП 1 (37%) -->
+    <div id="screen-sample" class="hidden">
+        <h1>📊 Этап 1: Выбор Эталона</h1>
+        <p class="subtitle">Им придётся отказать по правилу 37%. Выбери НАИЛУЧШУЮ из них как планку:</p>
+        <div id="sample-list"></div>
+    </div>
+
+    <!-- ЭКРАН 3: ЭТАП 2 (СРАВНЕНИЕ) -->
+    <div id="screen-compare" class="hidden">
+        <h1>🎯 Этап 2: Поиск Идеала</h1>
+        <p class="subtitle">Она превосходит твой рекорд из первых 37%?</p>
+        
+        <div class="vs-container">
+            <div class="vs-box">
+                <div class="vs-title">Рекорд (37%)</div>
+                <img id="bench-img" src="" alt="">
+                <div class="vs-name" id="bench-name">-</div>
+            </div>
+            <div class="vs-badge">VS</div>
+            <div class="vs-box" style="border-color: var(--primary);">
+                <div class="vs-title" style="color: var(--primary);">Кандидатка</div>
+                <img id="curr-img" src="" alt="">
+                <div class="vs-name" id="curr-name">-</div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="secondary" onclick="nextCandidate(false)">❌ Хуже</button>
+            <button onclick="nextCandidate(true)">🔥 Лучше!</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 4: ФИНАЛ -->
+    <div id="screen-final" class="hidden">
+        <h1 id="final-title">🎉 Результат Найден!</h1>
+        <div class="vs-box" style="margin: 15px 0;">
+            <img id="final-img" src="" style="height: 200px;" alt="">
+            <div class="vs-name" id="final-name" style="font-size: 1.2rem; color: var(--primary);">-</div>
+        </div>
+        <p class="subtitle" id="final-sub"></p>
+        <div class="warn-box" id="final-warn"></div>
+        <button onclick="location.reload()" style="margin-top: 15px;">🔄 Попробовать Снова</button>
+    </div>
+
+</div>
+
+<script>
+    let waifus = [], sampleGroup = [], mainGroup = [];
+    let benchmark = { name: '', img: '' };
+    let currentIndex = 0;
+    
+    // КЭШ для хранения всех найденных картинок (чтобы не запрашивать повторно)
+    const imageCache = {};
+
+    // НАДЁЖНЫЙ ПОИСК АРТОВ (AniList + Safebooru CDN + Fallback)
+    async function fetchWaifuImage(name) {
+        const cleanName = name.trim();
+        if (imageCache[cleanName]) return imageCache[cleanName];
+
+        // 1. AniList API
+        try {
+            const query = `
+            query ($search: String) {
+                Character (search: $search) {
+                    image { large }
+                }
+            }`;
+            let res = await fetch('https://graphql.anilist.co', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ query, variables: { search: cleanName } })
+            });
+
+            if (res.ok) {
+                let data = await res.json();
+                if (data.data?.Character?.image?.large) {
+                    let img = data.data.Character.image.large;
+                    imageCache[cleanName] = img;
+                    return img;
+                }
+            }
+        } catch (e) { console.warn("AniList fail", e); }
+
+        // 2. Safebooru + weserv.nl CDN
+        try {
+            let tag = cleanName.toLowerCase().replace(/\s+/g, '_');
+            let targetUrl = `https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1&limit=1&tags=${encodeURIComponent(tag)}+solo`;
+            let proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`;
+            
+            let res = await fetch(proxyUrl);
+            if (res.ok) {
+                let proxyData = await res.json();
+                let posts = JSON.parse(proxyData.contents);
+                if (posts && posts.length > 0) {
+                    let rawImg = `https://safebooru.org/images/${posts[0].directory}/${posts[0].image}`;
+                    let cdnImg = `https://images.weserv.nl/?url=${encodeURIComponent(rawImg)}`;
+                    imageCache[cleanName] = cdnImg;
+                    return cdnImg;
+                }
+            }
+        } catch (e) { console.warn("Safebooru fail", e); }
+
+        // 3. Заглушка
+        const colors = ['ff4b5c', '7289da', '43b581', 'faa61a', '9b59b6'];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        let fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=${color}&color=fff&size=250&font-size=0.33`;
+        
+        imageCache[cleanName] = fallback;
+        return fallback;
+    }
+    function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+    // ЗАПУСК И ПРЕДЗАГРУЗКА
+    async function startApp() {
+        let text = document.getElementById('waifu-text').value.trim();
+        let lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        if (lines.length < 3) { alert('Введи хотя бы 3 вайфу!'); return; }
+
+        waifus = lines.sort(() => Math.random() - 0.5);
+        let cutoff = Math.max(1, Math.floor(waifus.length * 0.37));
+        
+        sampleGroup = waifus.slice(0, cutoff);
+        mainGroup = waifus.slice(cutoff);
+
+        document.getElementById('screen-input').classList.add('hidden');
+        document.getElementById('screen-sample').classList.remove('hidden');
+
+        let listContainer = document.getElementById('sample-list');
+        listContainer.innerHTML = '<p style="text-align:center; color: var(--subtext); padding: 20px;">⏳ Кэшируем арты...</p>';
+
+        // Параллельно загружаем картинки для первых 37%
+        let cardsHtml = '';
+        for (let name of sampleGroup) {
+            let imgUrl = await fetchWaifuImage(name);
+            cardsHtml += `
+                <div class="waifu-card">
+                    <img class="waifu-img" src="${imgUrl}" alt="${name}">
+                    <div style="flex:1; font-weight:bold;">${name}</div>
+                    <button style="width:auto; padding: 8px 12px; font-size:0.8rem;" onclick="selectBenchmark('${name.replace(/'/g, "\\'")}', '${imgUrl}')">Эталон</button>
+                </div>`;
+        }
+        listContainer.innerHTML = cardsHtml;
+    }
+
+    function selectBenchmark(name, img) {
+        benchmark = { name, img };
+        document.getElementById('screen-sample').classList.add('hidden');
+        document.getElementById('screen-compare').classList.remove('hidden');
+        
+        document.getElementById('bench-name').innerText = benchmark.name;
+        document.getElementById('bench-img').src = benchmark.img;
+
+        currentIndex = 0;
+        loadCandidate();
+    }
+
+    // БЕЗОПАСНАЯ ПООЧЕРЕДНАЯ ЗАГРУЗКА КАНДИДАТОК
+    async function loadCandidate() {
+        setButtonsState(false); // Блокируем кнопки на время смены карточки
+
+        if (currentIndex >= mainGroup.length) {
+            let lastWaifu = mainGroup[mainGroup.length - 1];
+            let lastImg = await fetchWaifuImage(lastWaifu);
+            showFinal(lastWaifu, lastImg, false);
+            return;
+        }
+
+        let currentWaifu = mainGroup[currentIndex];
+        
+        // Полупрозрачная заглушка
+        let currImgElem = document.getElementById('curr-img');
+        currImgElem.style.opacity = "0.4";
+        document.getElementById('curr-name').innerText = "Загрузка...";
+
+        // Получаем картинку
+        let imgUrl = await fetchWaifuImage(currentWaifu);
+
+        // Обновляем данные ТОЛЬКО когда картинка готова
+        document.getElementById('curr-name').innerText = currentWaifu;
+        currImgElem.src = imgUrl;
+        currImgElem.style.opacity = "1";
+
+        setButtonsState(true); // Разблокируем кнопки
+    }
+
+    async function nextCandidate(isBetter) {
+        if (isBetter) {
+            let currentWaifu = mainGroup[currentIndex];
+            let currentImg = document.getElementById('curr-img').src;
+            showFinal(currentWaifu, currentImg, true);
+        } else {
+            currentIndex++;
+            loadCandidate();
+        }
+    }
+
+    // Вспомогательная функция блокировки кнопок от "спама" кликами
+    function setButtonsState(enabled) {
+        const btns = document.querySelectorAll('#screen-compare button');
+        btns.forEach(b => {
+            b.disabled = !enabled;
+            b.style.opacity = enabled ? "1" : "0.5";
+            b.style.cursor = enabled ? "pointer" : "not-allowed";
+        });
+    }
+
+    function showFinal(name, img, isSuccess) {
+        document.getElementById('screen-compare').classList.add('hidden');
+        document.getElementById('screen-final').classList.remove('hidden');
+
+        document.getElementById('final-name').innerText = name;
+        document.getElementById('final-img').src = img;
+
+        if (isSuccess) {
+            document.getElementById('final-title').innerText = "🎉 Вайфу Найдена!";
+            document.getElementById('final-sub').innerText = "Математика выбрала её как идеал!";
+        } else {
+            document.getElementById('final-title').innerText = "😭 Рекорд Не Побит";
+            document.getElementById('final-sub').innerText = `Никто не смог превзойти ${benchmark.name}. Досталась последняя!`;
+        }
+
+        document.getElementById('final-warn').innerText = `⚠️ Помни о баге 37%! Если твоим истинным №1 была ${benchmark.name}, алгоритм заставил тебя отказать ей!`;
+    }
+</script>
+
+</body>
+</html>
